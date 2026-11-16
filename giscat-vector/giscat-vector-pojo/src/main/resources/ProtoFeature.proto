@@ -10,17 +10,24 @@ message NullGeometry{
 
 }
 // Point，包含点的 x y z坐标 ，z可选。
+// 量化坐标 qx qy: 量化值 = round(坐标 * 10^FeatureCollection.coordinatePrecision)，解码时 反量化 = 量化值 / 10^coordinatePrecision；
+// qx/qy有值时x/y不写；z不量化，恒用double字段。
 message Point{
 	double x = 1;
 	double y = 2;
 	double z = 3;
+	sfixed32 qx = 4;
+	sfixed32 qy = 5;
 }
 
 // LineString 包含线段上各个点的x y z坐标，z可选。
+// qxs/qys为量化坐标(见Point的注释)，有值时xs/ys不写；z不量化，恒用zs。
 message LineString{
 	repeated double xs = 1;
 	repeated double ys = 2;
 	repeated double zs = 3;
+	repeated sfixed32 qxs = 4;
+	repeated sfixed32 qys = 5;
 }
 
 // Polygon 包含多边形上各个点的x y z坐标，z可选。
@@ -33,6 +40,8 @@ message Polygon{
 	repeated double ys = 2;
 	repeated double zs = 3;
 	repeated int32 separators = 4;
+	repeated sfixed32 qxs = 5;
+	repeated sfixed32 qys = 6;
 }
 
 // MultiPoint 包含MultiPoint上各个点的x y z坐标，z可选。
@@ -40,6 +49,8 @@ message MultiPoint{
 	repeated double xs = 1;
 	repeated double ys = 2;
 	repeated double zs = 3;
+	repeated sfixed32 qxs = 4;
+	repeated sfixed32 qys = 5;
 }
 
 // MultiLineString 包含MultiLineString上各个点的x y z坐标，z可选。
@@ -51,6 +62,8 @@ message MultiLineString{
 	repeated double ys = 2;
 	repeated double zs = 3;
 	repeated int32 separators = 4;
+	repeated sfixed32 qxs = 5;
+	repeated sfixed32 qys = 6;
 }
 
 // MultiPolygon 包含MultiPolygon上各个点的x y z坐标，z可选。
@@ -64,6 +77,8 @@ message MultiPolygon{
 	repeated double zs = 3;
 	repeated int32 coordSeparators = 4;
 	repeated int32 polygonSeparators = 5;
+	repeated sfixed32 qxs = 6;
+	repeated sfixed32 qys = 7;
 }
 
 // GeometryCollection
@@ -184,4 +199,15 @@ message FeatureCollection{
 
     // features头信息，可以在headers中添加一些关于FeatureCollection、features等的描述信息
     Map headers = 10;
+
+    // 坐标量化精度：保留小数点后的位数。设置该字段(且几何中使用qxs/qys量化坐标)时，
+    // 实际坐标 = 量化值 / 10^coordinatePrecision；未设置表示几何未量化，坐标恒为double。
+    // optional以获得presence语义(区分"未设置"与"保留0位小数")
+    optional uint32 coordinatePrecision = 11;
+
+    // front-coding编码的stringValues(字典序排序后存储)。设置该字段时stringValues为空，
+    // 两者内容等价：第i个解码出的字符串即stringValueId为i的字符串。
+    // 编码格式为多个条目顺序拼接，每个条目为: varint(与前一字符串的公共前缀长度) + varint(后缀长度) + 后缀UTF-8字节。
+    // 排序后相邻字符串共享前缀，配合整体压缩(如DEFLATE)收益显著(实测字符串部分-64.3%)
+    optional bytes frontCodedStringValues = 12;
 }

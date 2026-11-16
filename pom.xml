@@ -15,7 +15,7 @@
 
     <properties>
         <neo4j.version>5.12.0</neo4j.version>
-        <java.version>11</java.version>
+        <java.version>21</java.version>
         <maven.compiler.source>${java.version}</maven.compiler.source>
         <maven.compiler.target>${java.version}</maven.compiler.target>
         <target.java.version>${java.version}</target.java.version>
@@ -48,6 +48,12 @@
                 <version>g1.7.4</version>
             </dependency>
 
+            <!-- lombok需声明在spring-boot-dependencies之前(先声明者优先)，以覆盖BOM中的旧版lombok -->
+            <dependency>
+                <groupId>org.projectlombok</groupId>
+                <artifactId>lombok</artifactId>
+                <version>1.18.38</version>
+            </dependency>
             <dependency>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-dependencies</artifactId>
@@ -61,9 +67,9 @@
                 <version>3.20.0-rc-1</version>
             </dependency>
             <dependency>
-                <groupId>org.projectlombok</groupId>
-                <artifactId>lombok</artifactId>
-                <version>1.18.8</version>
+                <groupId>com.github.luben</groupId>
+                <artifactId>zstd-jni</artifactId>
+                <version>1.5.6-4</version>
             </dependency>
             <dependency>
                 <groupId>ch.qos.logback</groupId>
